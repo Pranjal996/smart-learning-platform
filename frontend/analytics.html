@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analytics - Smart Learning</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="container">
+      <a href="index.html" class="navbar-brand">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+        SmartLearning
+      </a>
+      <div class="nav-links" id="nav-links"></div>
+    </div>
+  </nav>
+
+  <div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2>Learning Analytics</h2>
+        <p class="text-secondary">Track your engagement and completion rates.</p>
+      </div>
+      <a href="student-dashboard.html" class="btn btn-outline">Back to Dashboard</a>
+    </div>
+
+    <div class="grid md-grid-cols-3 mb-5">
+      <div class="card bg-primary text-white" style="background-color: var(--primary-color);">
+        <h3 style="color: white; font-size: 1.25rem;">Total Enrolled</h3>
+        <p class="stat-number mb-0" style="color: white;" id="stat-enrolled">0</p>
+      </div>
+      <div class="card bg-success text-white" style="background-color: var(--success);">
+        <h3 style="color: white; font-size: 1.25rem;">Lessons Completed</h3>
+        <p class="stat-number mb-0" style="color: white;" id="stat-lessons">0</p>
+      </div>
+      <div class="card bg-warning text-dark" style="background-color: var(--warning);">
+        <h3 style="color: #121212; font-size: 1.25rem;">Overall Completion</h3>
+        <p class="stat-number mb-0" style="color: #121212;" id="stat-avg">0%</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 class="mb-4">Course Breakdown</h3>
+      <div id="loading" class="text-center py-4">Loading stats...</div>
+      
+      <div id="analytics-list">
+        
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    auth.requireStudent();
+    
+    document.addEventListener('DOMContentLoaded', async () => {
+      ui.updateNavbar();
+      
+      try {
+        const data = await api.get('/progress');
+        
+        document.getElementById('loading').style.display = 'none';
+        
+        document.getElementById('stat-enrolled').textContent = data.stats.totalEnrolled;
+        document.getElementById('stat-lessons').textContent = data.stats.totalCompletedLessons;
+        document.getElementById('stat-avg').textContent = data.stats.averageProgress + '%';
+        
+        const list = document.getElementById('analytics-list');
+        
+        if (data.progressList.length === 0) {
+          list.innerHTML = '<p class="text-center text-secondary">You have not enrolled in any courses yet.</p>';
+          return;
+        }
+
+        data.progressList.forEach(progress => {
+          const c = progress.courseId;
+          const bg = progress.progressPercentage === 100 ? 'var(--success)' : 'var(--primary-color)';
+          
+          list.innerHTML += `
+            <div class="mb-4 pb-3" style="border-bottom: 1px solid var(--border-color)">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span style="font-weight: 600">${c.courseTitle}</span>
+                <span class="badge" style="background-color: ${bg}">${progress.progressPercentage}%</span>
+              </div>
+              <div class="progress-container">
+                <div class="progress-bar" style="width: ${progress.progressPercentage}%; background-color: ${bg}"></div>
+              </div>
+              <p class="text-secondary mt-2" style="font-size: 0.875rem">
+                ${progress.completedLessons.length} lessons completed
+              </p>
+            </div>
+          `;
+        });
+        
+      } catch (err) {
+        console.error(err);
+        document.getElementById('loading').textContent = 'Failed to load analytics';
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Course Player - Smart Learning</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    body { background-color: var(--bg-dark); color: #e9ecef; }
+    .navbar { background-color: var(--bg-dark-card); border-bottom: 1px solid #2b2b2b; }
+    .player-layout { display: grid; grid-template-columns: 1fr 350px; height: calc(100vh - 72px); }
+    .video-section { display: flex; flex-direction: column; padding: 1rem; overflow-y: auto; }
+    .video-wrapper { width: 100%; aspect-ratio: 16/9; background: #000; border-radius: var(--border-radius); overflow: hidden; margin-bottom: 1.5rem; }
+    video { width: 100%; height: 100%; }
+    .curriculum-sidebar { background-color: var(--bg-dark-card); border-left: 1px solid #2b2b2b; display: flex; flex-direction: column; overflow: hidden; }
+    .curriculum-header { padding: 1.5rem; border-bottom: 1px solid #2b2b2b; }
+    .curriculum-content { overflow-y: auto; flex: 1; }
+    .module-header { padding: 1rem 1.5rem; background: rgba(255,255,255,.05); font-weight: 600; border-bottom: 1px solid #2b2b2b; }
+    .lesson-row { padding: 1rem 1.5rem; border-bottom: 1px solid #2b2b2b; cursor: pointer; display: flex; align-items: center; gap: 1rem; transition: var(--transition); }
+    .lesson-row:hover { background: rgba(255,255,255,.05); }
+    .lesson-row.active { background: rgba(67,97,238,.2); border-left: 4px solid var(--primary-color); }
+    .check-icon { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #6c757d; display: flex; align-items: center; justify-content: center; color: transparent; flex-shrink: 0; }
+    .check-icon.completed { background: var(--success); border-color: var(--success); color: #fff; }
+    .check-icon.failed { background: #dc3545; border-color: #dc3545; color: #fff; }
+
+    /* ── Quiz Modal ── */
+    .quiz-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,.85); z-index: 1000;
+      overflow-y: auto; padding: 2rem 1rem;
+    }
+    .quiz-overlay.open { display: flex; align-items: flex-start; justify-content: center; }
+    .quiz-modal {
+      background: var(--bg-dark-card); border-radius: 12px;
+      width: 100%; max-width: 700px; padding: 2rem;
+      box-shadow: 0 8px 40px rgba(0,0,0,.6);
+    }
+    .quiz-modal h2 { margin-bottom: 0.25rem; font-size: 1.4rem; }
+    .quiz-progress-bar { height: 6px; background: #2b2b2b; border-radius: 3px; margin: 1rem 0; }
+    .quiz-progress-fill { height: 100%; background: var(--primary-color); border-radius: 3px; transition: width .3s; }
+    .question-block { margin-bottom: 1.5rem; }
+    .question-block .q-label {
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .05em; margin-bottom: .4rem;
+    }
+    .q-label.easy   { color: #28a745; }
+    .q-label.medium { color: #ffc107; }
+    .q-label.hard   { color: #dc3545; }
+    .question-text { font-weight: 600; margin-bottom: .75rem; line-height: 1.5; }
+    .option-btn {
+      display: block; width: 100%; text-align: left;
+      padding: .65rem 1rem; margin-bottom: .4rem;
+      background: rgba(255,255,255,.05); border: 1px solid #444;
+      border-radius: 8px; color: #e9ecef; cursor: pointer;
+      transition: background .2s, border-color .2s;
+    }
+    .option-btn:hover { background: rgba(67,97,238,.2); border-color: var(--primary-color); }
+    .option-btn.selected { background: rgba(67,97,238,.35); border-color: var(--primary-color); }
+    .option-btn.correct  { background: rgba(40,167,69,.3); border-color: #28a745; }
+    .option-btn.wrong    { background: rgba(220,53,69,.3); border-color: #dc3545; }
+
+    /* Result banner */
+    .result-banner {
+      display: none; border-radius: 10px; padding: 1.5rem;
+      text-align: center; margin-bottom: 1rem;
+    }
+    .result-banner.pass { background: rgba(40,167,69,.2); border: 1px solid #28a745; }
+    .result-banner.fail { background: rgba(220,53,69,.2); border: 1px solid #dc3545; }
+    .result-banner h3 { font-size: 1.6rem; margin-bottom: .4rem; }
+    .result-banner p  { margin: 0; opacity: .85; }
+
+    .score-ring {
+      width: 90px; height: 90px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; font-weight: 800; margin: 0 auto 1rem;
+    }
+    .score-ring.pass { background: rgba(40,167,69,.25); color: #28a745; border: 3px solid #28a745; }
+    .score-ring.fail { background: rgba(220,53,69,.25); color: #dc3545; border: 3px solid #dc3545; }
+
+    @media (max-width: 992px) {
+      .player-layout { grid-template-columns: 1fr; height: auto; }
+      .curriculum-sidebar { border-left: none; border-top: 1px solid #2b2b2b; }
+    }
+  </style>
+</head>
+<body class="dark-mode">
+
+<nav class="navbar">
+  <div class="container" style="max-width:100%">
+    <div class="d-flex align-items-center gap-2">
+      <a href="student-dashboard.html" class="btn btn-outline btn-sm">← Dashboard</a>
+      <h3 id="nav-course-title" style="margin:0;font-size:1.25rem;">Loading Course...</h3>
+    </div>
+  </div>
+</nav>
+
+<div class="player-layout">
+  <div class="video-section">
+    <div class="video-wrapper">
+      <video id="video-player" controls autoplay>
+        <source src="" type="video/mp4">
+        Your browser does not support the video tag.
+      </video>
+    </div>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h2 id="current-lesson-title">Select a lesson</h2>
+      <div class="d-flex align-items-center gap-2">
+        <span id="watch-requirement-text" class="text-secondary" style="font-size:.875rem;display:none;">Watch 90% to unlock quiz</span>
+        <button id="take-quiz-btn"    class="btn btn-primary"  style="display:none;" disabled>📝 Take Quiz</button>
+        <button id="mark-complete-btn" class="btn btn-outline" style="display:none;" disabled>Mark Complete</button>
+      </div>
+    </div>
+    <div class="card" style="background:var(--bg-dark-card);">
+      <h3>About this course</h3>
+      <p id="course-desc" class="text-secondary"></p>
+    </div>
+  </div>
+
+  <aside class="curriculum-sidebar">
+    <div class="curriculum-header">
+      <h3 style="margin-bottom:.5rem">Course Content</h3>
+      <div class="d-flex justify-content-between text-secondary" style="font-size:.875rem">
+        <span id="progress-text">0% Complete</span>
+      </div>
+      <div class="progress-container mt-2" style="background:#2b2b2b;">
+        <div id="progress-bar-fill" class="progress-bar" style="width:0%"></div>
+      </div>
+    </div>
+    <div id="curriculum-content" class="curriculum-content"></div>
+  </aside>
+</div>
+
+<!-- ═══ Quiz Modal ═══ -->
+<div class="quiz-overlay" id="quiz-overlay">
+  <div class="quiz-modal" id="quiz-modal">
+    <h2 id="qm-title">📝 Lesson Quiz</h2>
+    <p id="qm-subtitle" class="text-secondary" style="font-size:.85rem;margin-bottom:.25rem;"></p>
+    <div class="quiz-progress-bar"><div class="quiz-progress-fill" id="qm-progress"></div></div>
+
+    <!-- Result banner (shown after submit) -->
+    <div class="result-banner" id="result-banner">
+      <div class="score-ring" id="result-ring"></div>
+      <h3 id="result-title"></h3>
+      <p  id="result-msg"></p>
+      <div style="margin-top:1rem;display:flex;gap:.75rem;justify-content:center;flex-wrap:wrap;">
+        <button id="result-review-btn" class="btn btn-outline">Review Answers</button>
+        <button id="result-close-btn"  class="btn btn-primary">Close</button>
+      </div>
+    </div>
+
+    <!-- Questions -->
+    <div id="qm-questions"></div>
+
+    <!-- Submit row -->
+    <div id="qm-submit-row" style="margin-top:1rem;display:flex;gap:.75rem;flex-wrap:wrap;">
+      <button id="qm-submit-btn" class="btn btn-primary">Submit Quiz</button>
+      <button id="qm-cancel-btn" class="btn btn-outline">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+auth.requireAuth();
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const urlParams  = new URLSearchParams(window.location.search);
+  const courseId   = urlParams.get('courseId');
+  if (!courseId) { window.location.href = 'courses.html'; return; }
+
+  let courseData   = null;
+  let progressData = null;
+  let currentLessonId = null;
+  let currentQuiz  = [];
+
+  const videoPlayer  = document.getElementById('video-player');
+  const takeQuizBtn  = document.getElementById('take-quiz-btn');
+  const markBtn      = document.getElementById('mark-complete-btn');
+  const reqText      = document.getElementById('watch-requirement-text');
+
+  let maxWatchedTime    = 0;
+  let hasReached90      = false;
+
+  // ── Load course & progress ────────────────────────────────────────────────
+  try {
+    [courseData, progressData] = await Promise.all([
+      api.get(`/courses/${courseId}`),
+      auth.isStudent()
+        ? api.get(`/progress/${courseId}`)
+        : Promise.resolve({ completedLessons: [], progressPercentage: 0, quizAttempts: [] })
+    ]);
+    if (!progressData.quizAttempts) progressData.quizAttempts = [];
+
+    document.getElementById('nav-course-title').textContent = courseData.courseTitle;
+    document.getElementById('course-desc').textContent       = courseData.description;
+    renderCurriculum();
+    updateProgressDisplay();
+
+    if (progressData.lastWatchedVideo) {
+      playLesson(progressData.lastWatchedVideo);
+    } else if (courseData.modules.length > 0 && courseData.modules[0].lessons.length > 0) {
+      playLesson(courseData.modules[0].lessons[0]._id);
+    }
+  } catch (err) {
+    console.error(err);
+    alert('Error loading course');
+  }
+
+  // ── Helpers ───────────────────────────────────────────────────────────────
+  function getBestAttempt(lessonId) {
+    if (!progressData.quizAttempts) return null;
+    const attempts = progressData.quizAttempts.filter(a => a.lessonId === lessonId || a.lessonId?.toString() === lessonId?.toString());
+    if (!attempts.length) return null;
+    return attempts.reduce((best, a) => a.score > best.score ? a : best, attempts[0]);
+  }
+
+  function isLessonCompleted(lessonId) {
+    return progressData.completedLessons.some(id => id === lessonId || id?.toString() === lessonId?.toString());
+  }
+
+  function findLesson(lessonId) {
+    for (const mod of courseData.modules)
+      for (const l of mod.lessons)
+        if (l._id === lessonId) return l;
+    return null;
+  }
+
+  // ── Curriculum sidebar ────────────────────────────────────────────────────
+  function renderCurriculum() {
+    const container = document.getElementById('curriculum-content');
+    container.innerHTML = '';
+    courseData.modules.forEach((mod, mIdx) => {
+      const modEl = document.createElement('div');
+      let lessonsHtml = '';
+      mod.lessons.forEach((lesson, lIdx) => {
+        const completed = isLessonCompleted(lesson._id);
+        const best      = getBestAttempt(lesson._id);
+        const hasQuiz   = lesson.quiz && lesson.quiz.length > 0;
+        let iconClass   = completed ? 'completed' : '';
+        let iconChar    = completed ? '✓' : (hasQuiz ? '📝' : '○');
+        if (hasQuiz && !completed && best) iconClass = 'failed';
+        if (hasQuiz && !completed && best) iconChar  = '✗';
+
+        lessonsHtml += `
+          <div class="lesson-row" id="row-${lesson._id}" onclick="playLessonHandler('${lesson._id}')">
+            <div class="check-icon ${iconClass}">${iconChar}</div>
+            <div style="flex:1">
+              <div style="font-weight:500">${mIdx+1}.${lIdx+1} ${lesson.title}</div>
+              ${hasQuiz ? `<div style="font-size:.72rem;color:var(--text-secondary);margin-top:.15rem;">
+                Quiz: ${lesson.quiz.length} questions
+                ${best ? `&nbsp;• Best: <b style="color:${best.passed?'#28a745':'#dc3545'}">${best.score}%</b>` : ''}
+              </div>` : ''}
+            </div>
+          </div>`;
+      });
+      modEl.innerHTML = `<div class="module-header">${mIdx+1}. ${mod.title}</div><div>${lessonsHtml}</div>`;
+      container.appendChild(modEl);
+    });
+  }
+
+  function updateProgressDisplay() {
+    if (!auth.isStudent()) return;
+    document.getElementById('progress-text').textContent   = `${progressData.progressPercentage}% Complete`;
+    document.getElementById('progress-bar-fill').style.width = `${progressData.progressPercentage}%`;
+  }
+
+  window.playLessonHandler = (lessonId) => playLesson(lessonId);
+
+  // ── Play a lesson ─────────────────────────────────────────────────────────
+  function playLesson(lessonId) {
+    currentLessonId = lessonId;
+    maxWatchedTime  = 0;
+    hasReached90    = false;
+
+    const lesson = findLesson(lessonId);
+    if (!lesson) return;
+
+    document.querySelectorAll('.lesson-row').forEach(r => r.classList.remove('active'));
+    const row = document.getElementById(`row-${lessonId}`);
+    if (row) row.classList.add('active');
+
+    document.getElementById('current-lesson-title').textContent = lesson.title;
+
+    if (lesson.videoUrl) {
+      videoPlayer.src = lesson.videoUrl.startsWith('http')
+        ? lesson.videoUrl
+        : `http://localhost:5000${lesson.videoUrl}`;
+      videoPlayer.play().catch(() => {});
+    }
+
+    if (auth.isStudent()) {
+      const completed = isLessonCompleted(lessonId);
+      const hasQuiz   = lesson.quiz && lesson.quiz.length > 0;
+      currentQuiz     = lesson.quiz || [];
+
+      takeQuizBtn.style.display  = hasQuiz   ? 'block' : 'none';
+      markBtn.style.display      = !hasQuiz  ? 'block' : 'none';
+
+      if (completed) {
+        if (hasQuiz) {
+          takeQuizBtn.textContent = 'Quiz Passed ✓';
+          takeQuizBtn.className   = 'btn btn-primary';
+          takeQuizBtn.disabled    = true;
+        } else {
+          markBtn.textContent = 'Completed ✓';
+          markBtn.className   = 'btn btn-primary';
+          markBtn.disabled    = true;
+        }
+        reqText.style.display = 'none';
+      } else {
+        if (hasQuiz) {
+          takeQuizBtn.textContent = '📝 Take Quiz';
+          takeQuizBtn.className   = 'btn btn-primary';
+          takeQuizBtn.disabled    = true;
+        } else {
+          markBtn.textContent = 'Mark Complete';
+          markBtn.className   = 'btn btn-outline';
+          markBtn.disabled    = true;
+        }
+        reqText.style.display = 'block';
+        reqText.textContent   = hasQuiz ? 'Watch 90% to unlock quiz' : 'Watch 90% to complete';
+      }
+
+      api.post(`/progress/${courseId}`, { lastWatchedVideo: lessonId }).catch(console.error);
+    }
+  }
+
+  // ── 90% tracking ─────────────────────────────────────────────────────────
+  videoPlayer.addEventListener('timeupdate', () => {
+    if (!auth.isStudent() || !currentLessonId || hasReached90) return;
+    if (videoPlayer.currentTime > maxWatchedTime) maxWatchedTime = videoPlayer.currentTime;
+    const dur = videoPlayer.duration;
+    if (dur > 0 && (maxWatchedTime / dur) * 100 >= 90) {
+      hasReached90 = true;
+      const lesson  = findLesson(currentLessonId);
+      const hasQuiz = lesson && lesson.quiz && lesson.quiz.length > 0;
+      if (!isLessonCompleted(currentLessonId)) {
+        if (hasQuiz) {
+          takeQuizBtn.disabled  = false;
+        } else {
+          markBtn.disabled      = false;
+        }
+        reqText.style.display = 'none';
+      }
+    }
+  });
+
+  // No-quiz mark complete
+  markBtn.addEventListener('click', async () => {
+    if (!currentLessonId) return;
+    try {
+      markBtn.disabled    = true;
+      markBtn.textContent = 'Saving...';
+      const newProg = await api.post(`/progress/${courseId}`, {
+        lessonId: currentLessonId, isCompleted: true
+      });
+      progressData = { ...newProg, quizAttempts: newProg.quizAttempts || [] };
+      markBtn.textContent = 'Completed ✓';
+      markBtn.className   = 'btn btn-primary';
+      renderCurriculum();
+      document.getElementById(`row-${currentLessonId}`)?.classList.add('active');
+      updateProgressDisplay();
+    } catch (err) {
+      console.error(err);
+      alert('Failed to update progress');
+      markBtn.disabled = false;
+    }
+  });
+
+  videoPlayer.addEventListener('ended', () => {
+    if (auth.isStudent() && currentLessonId && !isLessonCompleted(currentLessonId)) {
+      const lesson = findLesson(currentLessonId);
+      if (!lesson?.quiz?.length) markBtn.click();
+    }
+  });
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Quiz Modal
+  // ═══════════════════════════════════════════════════════════════════════════
+  let userAnswers  = {}; // { questionIndex: selectedOption }
+  let quizSubmitted = false;
+  let breakdown    = [];
+
+  takeQuizBtn.addEventListener('click', openQuizModal);
+
+  function openQuizModal() {
+    if (!currentQuiz.length) return;
+    userAnswers   = {};
+    quizSubmitted = false;
+    breakdown     = [];
+
+    const lesson  = findLesson(currentLessonId);
+    const best    = getBestAttempt(currentLessonId);
+
+    document.getElementById('qm-title').textContent    = `📝 ${lesson?.title || 'Lesson'} — Quiz`;
+    document.getElementById('qm-subtitle').textContent =
+      `${currentQuiz.length} questions · Pass mark: 70% · Auto-graded` +
+      (best ? ` · Your best: ${best.score}%` : '');
+
+    document.getElementById('result-banner').style.display  = 'none';
+    document.getElementById('result-banner').className      = 'result-banner';
+    document.getElementById('qm-submit-row').style.display  = 'flex';
+
+    renderQuizQuestions(false);
+    updateQuizProgress();
+
+    document.getElementById('quiz-overlay').classList.add('open');
+  }
+
+  function renderQuizQuestions(showCorrect) {
+    const container = document.getElementById('qm-questions');
+    container.innerHTML = '';
+
+    currentQuiz.forEach((q, idx) => {
+      const block = document.createElement('div');
+      block.className = 'question-block';
+
+      let optionsHtml = '';
+      q.options.forEach((opt, oIdx) => {
+        let cls = 'option-btn';
+        if (userAnswers[idx] === oIdx) cls += ' selected';
+        if (showCorrect) {
+          if (oIdx === q.correctAnswer)         cls += ' correct';
+          else if (userAnswers[idx] === oIdx)   cls += ' wrong';
+        }
+        optionsHtml += `
+          <button type="button" class="${cls}" 
+            data-qidx="${idx}" data-oidx="${oIdx}"
+            onclick="selectOption(${idx},${oIdx})"
+            ${showCorrect ? 'disabled' : ''}>
+            <span style="opacity:.55;margin-right:.5rem;">${String.fromCharCode(65+oIdx)}.</span>${opt}
+          </button>`;
+      });
+
+      const br = showCorrect ? breakdown.find(b => b.questionIndex === idx) : null;
+      block.innerHTML = `
+        <div class="q-label ${q.difficulty}">${q.difficulty} · Q${idx+1} of ${currentQuiz.length}</div>
+        <div class="question-text">${q.question}${showCorrect && br ? (br.isCorrect ? ' <span style="color:#28a745">✓</span>' : ' <span style="color:#dc3545">✗</span>') : ''}</div>
+        ${optionsHtml}`;
+      container.appendChild(block);
+    });
+
+    updateQuizProgress();
+  }
+
+  function updateQuizProgress() {
+    const answered = Object.keys(userAnswers).length;
+    const pct = Math.round((answered / currentQuiz.length) * 100);
+    document.getElementById('qm-progress').style.width = pct + '%';
+  }
+
+  window.selectOption = (qIdx, oIdx) => {
+    if (quizSubmitted) return;
+    userAnswers[qIdx] = oIdx;
+    renderQuizQuestions(false);
+  };
+
+  document.getElementById('qm-submit-btn').addEventListener('click', async () => {
+    const unanswered = currentQuiz.length - Object.keys(userAnswers).length;
+    if (unanswered > 0) {
+      if (!confirm(`You have ${unanswered} unanswered question(s). Submit anyway?`)) return;
+    }
+
+    const btn = document.getElementById('qm-submit-btn');
+    btn.disabled    = true;
+    btn.textContent = 'Grading...';
+
+    try {
+      const answers = Object.entries(userAnswers).map(([qi, oi]) => ({
+        questionIndex: Number(qi), selectedOption: Number(oi)
+      }));
+
+      const result = await api.post(`/progress/${courseId}/quiz`, {
+        lessonId: currentLessonId,
+        answers
+      });
+
+      quizSubmitted = true;
+      breakdown     = result.breakdown || [];
+      progressData  = { ...result.progress, quizAttempts: result.progress?.quizAttempts || [] };
+
+      renderQuizQuestions(true);
+      showResult(result);
+      document.getElementById('qm-submit-row').style.display = 'none';
+      renderCurriculum();
+      document.getElementById(`row-${currentLessonId}`)?.classList.add('active');
+      updateProgressDisplay();
+
+    } catch (err) {
+      console.error(err);
+      alert('Error submitting quiz: ' + err.message);
+    } finally {
+      btn.disabled    = false;
+      btn.textContent = 'Submit Quiz';
+    }
+  });
+
+  function showResult(result) {
+    const banner = document.getElementById('result-banner');
+    const ring   = document.getElementById('result-ring');
+    const title  = document.getElementById('result-title');
+    const msg    = document.getElementById('result-msg');
+
+    ring.textContent = result.score + '%';
+
+    if (result.passed) {
+      banner.classList.add('pass');
+      ring.classList.add('pass');
+      title.textContent = '🎉 Quiz Passed!';
+      msg.textContent   = `You scored ${result.score}% (${result.correctAnswers}/${result.totalQuestions} correct). Lesson marked complete!`;
+      takeQuizBtn.textContent = 'Quiz Passed ✓';
+      takeQuizBtn.disabled    = true;
+    } else {
+      banner.classList.add('fail');
+      ring.classList.add('fail');
+      title.textContent = '😔 Not Passed';
+      msg.textContent   = `You scored ${result.score}% (${result.correctAnswers}/${result.totalQuestions} correct). You need >70% to pass. Please rewatch the lesson and try again.`;
+      takeQuizBtn.textContent = '🔁 Retry Quiz';
+      takeQuizBtn.disabled    = false;
+    }
+
+    banner.style.display = 'block';
+    banner.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  document.getElementById('result-review-btn').addEventListener('click', () => {
+    document.getElementById('result-banner').style.display = 'none';
+  });
+
+  document.getElementById('result-close-btn').addEventListener('click', () => {
+    document.getElementById('quiz-overlay').classList.remove('open');
+    if (!quizSubmitted || !breakdown.length) return;
+    const result = breakdown;
+    const passed = progressData.completedLessons.some(id =>
+      id === currentLessonId || id?.toString() === currentLessonId?.toString()
+    );
+    if (!passed) {
+      // Rewatch prompt
+      videoPlayer.currentTime = 0;
+      videoPlayer.play().catch(() => {});
+      hasReached90   = false;
+      maxWatchedTime = 0;
+      takeQuizBtn.disabled    = true;
+      reqText.style.display   = 'block';
+      reqText.textContent     = '📺 Rewatch to unlock another attempt';
+    }
+  });
+
+  document.getElementById('qm-cancel-btn').addEventListener('click', () => {
+    document.getElementById('quiz-overlay').classList.remove('open');
+  });
+
+});
+</script>
+</body>
+</html>

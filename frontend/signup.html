@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign Up - Smart Learning Platform</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .auth-container {
+      min-height: calc(100vh - 72px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 450px;
+    }
+    .role-selector {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .role-option {
+      flex: 1;
+      border: 2px solid var(--border-color);
+      border-radius: var(--border-radius);
+      padding: 1rem;
+      text-align: center;
+      cursor: pointer;
+      transition: var(--transition);
+      font-weight: 600;
+    }
+    .role-option.selected {
+      border-color: var(--primary-color);
+      background-color: rgba(67, 97, 238, 0.05);
+      color: var(--primary-color);
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="container">
+      <a href="index.html" class="navbar-brand">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+        SmartLearning
+      </a>
+    </div>
+  </nav>
+
+  <div class="auth-container">
+    <div class="card auth-card">
+      <h2 class="text-center mb-1">Create an Account</h2>
+      <p class="text-center text-secondary mb-3">Join SmartLearning today</p>
+      
+      <div id="signup-alert" class="alert alert-danger"></div>
+
+      <form id="signup-form">
+        <label class="form-label">I want to...</label>
+        <div class="role-selector">
+          <div class="role-option selected" data-role="student">
+            <div style="font-size: 1.5rem; margin-bottom: 0.5rem">👨‍🎓</div>
+            Learn
+          </div>
+          <div class="role-option" data-role="teacher">
+            <div style="font-size: 1.5rem; margin-bottom: 0.5rem">👨‍🏫</div>
+            Teach
+          </div>
+        </div>
+        <input type="hidden" id="role" value="student">
+
+        <div class="form-group">
+          <label class="form-label" for="name">Full Name</label>
+          <input type="text" id="name" class="form-control" required placeholder="John Doe">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="email">Email Address</label>
+          <input type="email" id="email" class="form-control" required placeholder="you@example.com">
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label" for="password">Password</label>
+          <input type="password" id="password" class="form-control" required minlength="6" placeholder="••••••••">
+        </div>
+        
+        <button type="submit" class="btn btn-primary btn-block mb-3" id="signup-btn">Create Account</button>
+      </form>
+      
+      <div class="text-center text-sm">
+        Already have an account? <a href="login.html">Sign in</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+   
+    const roleOptions = document.querySelectorAll('.role-option');
+    const roleInput = document.getElementById('role');
+    
+    roleOptions.forEach(option => {
+      option.addEventListener('click', () => {
+        roleOptions.forEach(o => o.classList.remove('selected'));
+        option.classList.add('selected');
+        roleInput.value = option.dataset.role;
+      });
+    });
+
+    document.getElementById('signup-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const name = document.getElementById('name').value;
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      const role = document.getElementById('role').value;
+      const btn = document.getElementById('signup-btn');
+      
+      try {
+        btn.textContent = 'Creating account...';
+        btn.disabled = true;
+        
+        const data = await api.post('/auth/register', { name, email, password, role });
+        
+        auth.setToken(data.token);
+        
+        const user = {
+          _id: data._id,
+          name: data.name,
+          email: data.email,
+          role: data.role
+        };
+        auth.setUser(user);
+        
+        if (user.role === 'teacher') {
+          window.location.href = 'teacher-dashboard.html';
+        } else {
+          window.location.href = 'student-dashboard.html';
+        }
+        
+      } catch (error) {
+        ui.showAlert('signup-alert', error.message);
+      } finally {
+        btn.textContent = 'Create Account';
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

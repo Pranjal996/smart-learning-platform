@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Teacher Dashboard - Smart Learning</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .dashboard-layout {
+      display: grid;
+      grid-template-columns: 250px 1fr;
+      min-height: calc(100vh - 72px);
+    }
+    
+    .sidebar {
+      background-color: var(--bg-card);
+      border-right: 1px solid var(--border-color);
+      padding: 2rem 1rem;
+    }
+    
+    .sidebar-link {
+      padding: 0.75rem 1rem;
+      border-radius: var(--border-radius);
+      color: var(--text-secondary);
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-weight: 500;
+      margin-bottom: 0.5rem;
+    }
+    
+    .sidebar-link:hover, .sidebar-link.active {
+      background-color: rgba(67, 97, 238, 0.1);
+      color: var(--primary-color);
+    }
+    
+    .main-content {
+      padding: 2rem;
+      background-color: var(--bg-color);
+    }
+
+    .course-item {
+      display: flex;
+      align-items: center;
+      padding: 1rem;
+      border: 1px solid var(--border-color);
+      border-radius: var(--border-radius);
+      margin-bottom: 1rem;
+      background: var(--bg-card);
+    }
+
+    .course-img {
+      width: 120px;
+      height: 80px;
+      object-fit: cover;
+      border-radius: var(--border-radius);
+      margin-right: 1.5rem;
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="container">
+      <a href="index.html" class="navbar-brand">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+        SmartLearning Educator
+      </a>
+      <div class="nav-links" id="nav-links"></div>
+    </div>
+  </nav>
+
+  <div class="dashboard-layout">
+    <aside class="sidebar">
+      <a href="#" class="sidebar-link active">
+        <span>📊</span> Dashboard
+      </a>
+      <a href="upload-course.html" class="sidebar-link">
+        <span>➕</span> Create Course
+      </a>
+    </aside>
+
+    <main class="main-content">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+          <h2>Teacher Dashboard</h2>
+          <p class="text-secondary">Manage your courses and view student analytics.</p>
+        </div>
+        <a href="upload-course.html" class="btn btn-primary">+ New Course</a>
+      </div>
+
+      <div class="grid md-grid-cols-4 mb-4" id="stats-grid">
+        <div class="card">
+          <h3 class="text-secondary" style="font-size: 1rem">Total Courses</h3>
+          <p class="stat-number mb-0 text-primary" id="stat-courses">0</p>
+        </div>
+        <div class="card">
+          <h3 class="text-secondary" style="font-size: 1rem">Total Students</h3>
+          <p class="stat-number mb-0 text-primary" id="stat-students">0</p>
+        </div>
+        <div class="card">
+          <h3 class="text-secondary" style="font-size: 1rem">Total Modules</h3>
+          <p class="stat-number mb-0 text-primary" id="stat-modules">0</p>
+        </div>
+        <div class="card">
+          <h3 class="text-secondary" style="font-size: 1rem">Total Lessons</h3>
+          <p class="stat-number mb-0 text-primary" id="stat-lessons">0</p>
+        </div>
+      </div>
+
+      <h3 class="mb-3">My Published Courses</h3>
+      <div id="loading" class="text-center py-4">Loading your courses...</div>
+      
+      <div id="courses-list">
+        
+      </div>
+    </main>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    auth.requireTeacher();
+    
+    document.addEventListener('DOMContentLoaded', async () => {
+      ui.updateNavbar();
+      
+      try {
+        const stats = await api.get('/courses/teacher/stats');
+        
+        document.getElementById('loading').style.display = 'none';
+        
+        document.getElementById('stat-courses').textContent = stats.totalCourses;
+        document.getElementById('stat-students').textContent = stats.totalStudents;
+        document.getElementById('stat-modules').textContent = stats.totalModules;
+        document.getElementById('stat-lessons').textContent = stats.totalLessons;
+        
+        const list = document.getElementById('courses-list');
+        
+        if (stats.myCourses.length === 0) {
+          list.innerHTML = `
+            <div class="text-center py-5 card">
+              <p class="text-secondary mb-3">You haven't created any courses yet.</p>
+              <a href="upload-course.html" class="btn btn-primary">Create Your First Course</a>
+            </div>
+          `;
+          return;
+        }
+        
+        stats.myCourses.forEach(course => {
+          const thumbnail = course.thumbnail ? `http://localhost:5000${course.thumbnail}` : 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80';
+          let totalLessons = 0;
+          course.modules.forEach(m => totalLessons += m.lessons.length);
+          
+          list.innerHTML += `
+            <div class="course-item">
+              <img src="${thumbnail}" alt="Thumbnail" class="course-img">
+              <div style="flex: 1">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  <h4 style="margin: 0">${course.courseTitle}</h4>
+                  <span class="badge">${course.difficulty}</span>
+                </div>
+                <p class="text-secondary" style="font-size: 0.875rem; margin-bottom: 0.5rem">${course.category}</p>
+                <div class="d-flex gap-3 text-secondary" style="font-size: 0.875rem">
+                  <span>📁 ${course.modules.length} Modules</span>
+                  <span>🎥 ${totalLessons} Lessons</span>
+                </div>
+              </div>
+              <div class="d-flex gap-2">
+                <a href="upload-course.html?id=${course._id}" class="btn btn-outline btn-sm">Edit</a>
+                <button class="btn btn-danger btn-sm" onclick="deleteCourse('${course._id}')">Delete</button>
+              </div>
+            </div>
+          `;
+        });
+        
+        window.deleteCourse = async (id) => {
+          if (confirm('Are you sure you want to delete this course? All associated data will be lost.')) {
+            try {
+              await api.delete(`/courses/${id}`);
+              location.reload();
+            } catch (e) {
+              alert('Error deleting course');
+            }
+          }
+        };
+        
+      } catch (err) {
+        console.error('Failed to load dashboard:', err);
+        document.getElementById('loading').textContent = 'Failed to load dashboard data.';
+      }
+    });
+  </script>
+</body>
+</html>

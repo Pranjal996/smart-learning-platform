@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Explore Courses - Smart Learning</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .header-banner {
+      background-color: var(--primary-color);
+      color: white;
+      padding: 3rem 0;
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+    
+    .search-bar {
+      max-width: 600px;
+      margin: 0 auto;
+      display: flex;
+      gap: 0.5rem;
+    }
+    
+    .course-card {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .course-thumb {
+      height: 160px;
+      object-fit: cover;
+      width: 100%;
+      border-radius: var(--border-radius) var(--border-radius) 0 0;
+      margin: -1.5rem -1.5rem 1.5rem -1.5rem;
+      width: calc(100% + 3rem);
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="container">
+      <a href="index.html" class="navbar-brand">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+        SmartLearning
+      </a>
+      <div class="nav-links" id="nav-links"></div>
+    </div>
+  </nav>
+
+  <div class="header-banner">
+    <div class="container">
+      <h1 class="mb-2" style="color: white">Explore Courses</h1>
+      <p class="mb-3">Find the perfect course to level up your skills.</p>
+      
+      <div class="search-bar">
+        <input type="text" id="search-input" class="form-control" placeholder="Search for courses, skills...">
+        <button id="search-btn" class="btn btn-dark" style="background: var(--bg-dark-card); color: white">Search</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div class="d-flex gap-2">
+        <button class="btn btn-outline filter-btn active" data-category="">All</button>
+        <button class="btn btn-outline filter-btn" data-category="Programming">Programming</button>
+        <button class="btn btn-outline filter-btn" data-category="Design">Design</button>
+        <button class="btn btn-outline filter-btn" data-category="Business">Business</button>
+      </div>
+    </div>
+
+    <div id="loading" class="text-center py-4">Loading courses...</div>
+    
+    <div id="courses-grid" class="grid md-grid-cols-3 lg-grid-cols-4">
+     
+    </div>
+    
+    <div id="empty-state" class="text-center py-5 card" style="display: none;">
+      <h3>No courses found</h3>
+      <p class="text-secondary">Try adjusting your filters or search term.</p>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      ui.updateNavbar();
+      let currentCategory = '';
+      let currentSearch = '';
+
+      const loadCourses = async () => {
+        try {
+          document.getElementById('loading').style.display = 'block';
+          document.getElementById('courses-grid').innerHTML = '';
+          document.getElementById('empty-state').style.display = 'none';
+          
+          let query = '?';
+          if (currentCategory) query += `category=${encodeURIComponent(currentCategory)}&`;
+          if (currentSearch) query += `search=${encodeURIComponent(currentSearch)}`;
+          
+          const courses = await api.get(`/courses${query}`);
+          
+          document.getElementById('loading').style.display = 'none';
+          
+          if (courses.length === 0) {
+            document.getElementById('empty-state').style.display = 'block';
+            return;
+          }
+          
+          const grid = document.getElementById('courses-grid');
+          
+          courses.forEach(course => {
+            const thumbnail = course.thumbnail ? `http://localhost:5000${course.thumbnail}` : 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80';
+            
+            grid.innerHTML += `
+              <div class="card course-card">
+                <img src="${thumbnail}" alt="${course.courseTitle}" class="course-thumb">
+                <div class="d-flex justify-content-between mb-2">
+                  <span class="badge">${course.category || 'General'}</span>
+                  <span class="text-secondary" style="font-size: 0.8rem">${course.difficulty}</span>
+                </div>
+                <h3 style="font-size: 1.25rem; margin-bottom: 0.5rem">${course.courseTitle}</h3>
+                <p class="text-secondary mb-3" style="font-size: 0.875rem; flex: 1">${course.description.substring(0, 80)}...</p>
+                
+                <div class="d-flex justify-content-between align-items-center pt-3 border-t" style="border-top: 1px solid var(--border-color)">
+                  <span class="text-secondary" style="font-size: 0.875rem">By ${course.teacherId ? course.teacherId.name : 'Unknown'}</span>
+                  <a href="video-player.html?courseId=${course._id}" class="btn btn-outline btn-sm" style="padding: 0.4rem 1rem">View Course</a>
+                </div>
+              </div>
+            `;
+          });
+        } catch (err) {
+          console.error(err);
+          document.getElementById('loading').textContent = 'Error loading courses.';
+        }
+      };
+
+     
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+          e.target.classList.add('active');
+          currentCategory = e.target.dataset.category;
+          loadCourses();
+        });
+      });
+
+      
+      document.getElementById('search-btn').addEventListener('click', () => {
+        currentSearch = document.getElementById('search-input').value;
+        loadCourses();
+      });
+      
+      document.getElementById('search-input').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+          currentSearch = e.target.value;
+          loadCourses();
+        }
+      });
+
+      
+      loadCourses();
+    });
+  </script>
+</body>
+</html>

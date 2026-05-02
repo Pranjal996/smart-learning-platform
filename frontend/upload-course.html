@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Upload Course - Smart Learning</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .editor-container {
+      max-width: 860px;
+      margin: 2rem auto;
+      background: var(--bg-card);
+      padding: 2rem;
+      border-radius: var(--border-radius-lg);
+      box-shadow: var(--box-shadow);
+    }
+
+    .module-item {
+      border: 1px solid var(--border-color);
+      border-radius: var(--border-radius);
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      background-color: var(--bg-color);
+    }
+
+    .lesson-item {
+      margin-top: 1rem;
+      padding: 1rem;
+      background: var(--bg-card);
+      border-radius: var(--border-radius);
+      border: 1px solid var(--border-color);
+    }
+
+    .lesson-header {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    .remove-btn {
+      color: var(--danger);
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    /* ── Quiz Builder ── */
+    .quiz-section {
+      margin-top: 1rem;
+      border-top: 1px dashed var(--border-color);
+      padding-top: 1rem;
+    }
+
+    .quiz-toggle-btn {
+      font-size: 0.8rem;
+      padding: 0.3rem 0.8rem;
+    }
+
+    .quiz-builder {
+      display: none;
+      margin-top: 0.75rem;
+    }
+
+    .quiz-builder.open {
+      display: block;
+    }
+
+    .quiz-meta-bar {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .quiz-meta-bar label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .question-card {
+      border: 1px solid var(--border-color);
+      border-radius: var(--border-radius);
+      padding: 1rem;
+      margin-bottom: 0.75rem;
+      background: var(--bg-color);
+      position: relative;
+    }
+
+    .question-card .q-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.5rem;
+    }
+
+    .q-num {
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: var(--primary-color);
+    }
+
+    .diff-badge {
+      font-size: 0.72rem;
+      padding: 0.15rem 0.55rem;
+      border-radius: 20px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .diff-easy   { background: #d4edda; color: #155724; }
+    .diff-medium { background: #fff3cd; color: #856404; }
+    .diff-hard   { background: #f8d7da; color: #721c24; }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.4rem;
+      margin-top: 0.5rem;
+    }
+
+    .option-row {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .option-row input[type="text"] {
+      flex: 1;
+      font-size: 0.82rem;
+      padding: 0.3rem 0.5rem;
+    }
+
+    .option-row input[type="radio"] {
+      accent-color: var(--primary-color);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    .quiz-actions {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .quiz-count-badge {
+      font-size: 0.75rem;
+      background: rgba(67,97,238,0.12);
+      color: var(--primary-color);
+      padding: 0.2rem 0.6rem;
+      border-radius: 12px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="container">
+      <a href="index.html" class="navbar-brand">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+        SmartLearning Educator
+      </a>
+      <div class="nav-links" id="nav-links"></div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="editor-container">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 id="page-title">Create New Course</h2>
+        <a href="teacher-dashboard.html" class="btn btn-outline btn-sm">Back to Dashboard</a>
+      </div>
+
+      <div id="upload-alert" class="alert"></div>
+
+      <form id="course-form">
+        
+        <div class="form-group">
+          <label class="form-label" for="courseTitle">Course Title</label>
+          <input type="text" id="courseTitle" class="form-control" required placeholder="e.g. Master React in 30 Days">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="description">Description</label>
+          <textarea id="description" class="form-control" rows="4" required placeholder="What will students learn?"></textarea>
+        </div>
+
+        <div class="grid md-grid-cols-2">
+          <div class="form-group">
+            <label class="form-label" for="category">Category</label>
+            <select id="category" class="form-control" required>
+              <option value="Programming">Programming</option>
+              <option value="Design">Design</option>
+              <option value="Business">Business</option>
+              <option value="Marketing">Marketing</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label" for="difficulty">Difficulty</label>
+            <select id="difficulty" class="form-control" required>
+              <option value="Beginner">Beginner</option>
+              <option value="Intermediate">Intermediate</option>
+              <option value="Advanced">Advanced</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="thumbnail">Course Thumbnail</label>
+          <input type="file" id="thumbnail" class="form-control" accept="image/*">
+          <p class="text-secondary mt-1" style="font-size: 0.8rem">JPG, PNG or GIF (Max 5MB)</p>
+        </div>
+
+        <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 2rem 0;">
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h3>Course Curriculum</h3>
+          <button type="button" id="add-module-btn" class="btn btn-outline btn-sm">+ Add Module</button>
+        </div>
+
+        <div id="modules-container"></div>
+
+        <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 2rem 0;">
+
+        <button type="submit" id="save-btn" class="btn btn-primary btn-block">Publish Course</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    auth.requireTeacher();
+    
+    document.addEventListener('DOMContentLoaded', () => {
+      ui.updateNavbar();
+      
+      let modulesData = [];
+      const modulesContainer = document.getElementById('modules-container');
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const courseId = urlParams.get('id');
+      let existingThumbnailUrl = '';
+
+      if (courseId) {
+        document.getElementById('page-title').textContent = 'Edit Course';
+        document.getElementById('save-btn').textContent = 'Update Course';
+        loadCourseForEdit(courseId);
+      } else {
+        addModule();
+      }
+
+      document.getElementById('add-module-btn').addEventListener('click', addModule);
+
+      async function loadCourseForEdit(id) {
+        try {
+          const course = await api.get(`/courses/${id}`);
+          document.getElementById('courseTitle').value = course.courseTitle;
+          document.getElementById('description').value = course.description;
+          document.getElementById('category').value = course.category;
+          document.getElementById('difficulty').value = course.difficulty;
+          existingThumbnailUrl = course.thumbnail;
+          modulesData = [];
+          
+          if (course.modules && course.modules.length > 0) {
+            course.modules.forEach(mod => {
+              modulesData.push({
+                id: mod._id || Date.now().toString() + Math.random(),
+                title: mod.title,
+                lessons: mod.lessons.map(l => ({
+                  id: l._id || Date.now().toString() + Math.random(),
+                  title: l.title,
+                  videoUrl: l.videoUrl,
+                  videoFile: null,
+                  quiz: (l.quiz || []).map(q => ({
+                    question: q.question,
+                    options: [...q.options],
+                    correctAnswer: q.correctAnswer,
+                    difficulty: q.difficulty || 'medium'
+                  }))
+                }))
+              });
+            });
+          } else {
+            addModule();
+          }
+          renderModules();
+        } catch (err) {
+          console.error(err);
+          ui.showAlert('upload-alert', 'Failed to load course for editing');
+        }
+      }
+
+      function addModule() {
+        const moduleId = Date.now().toString();
+        modulesData.push({ id: moduleId, title: '', lessons: [] });
+        renderModules();
+      }
+
+      function addLesson(moduleId) {
+        const module = modulesData.find(m => m.id === moduleId);
+        if (module) {
+          module.lessons.push({ id: Date.now().toString(), title: '', videoFile: null, quiz: [] });
+          renderModules();
+        }
+      }
+
+      function removeModule(moduleId) {
+        modulesData = modulesData.filter(m => m.id !== moduleId);
+        renderModules();
+      }
+
+      function removeLesson(moduleId, lessonId) {
+        const module = modulesData.find(m => m.id === moduleId);
+        if (module) {
+          module.lessons = module.lessons.filter(l => l.id !== lessonId);
+          renderModules();
+        }
+      }
+
+      // ── Quiz helpers ──────────────────────────────────────────────────────────
+      function addQuestion(moduleId, lessonId, difficulty = 'medium') {
+        const mod = modulesData.find(m => m.id === moduleId);
+        if (!mod) return;
+        const les = mod.lessons.find(l => l.id === lessonId);
+        if (!les) return;
+        if (les.quiz.length >= 15) {
+          alert('Maximum 15 questions allowed per lesson quiz.');
+          return;
+        }
+        les.quiz.push({
+          question: '',
+          options: ['', '', '', ''],
+          correctAnswer: 0,
+          difficulty
+        });
+        renderModules();
+      }
+
+      function removeQuestion(moduleId, lessonId, qIndex) {
+        const mod = modulesData.find(m => m.id === moduleId);
+        if (!mod) return;
+        const les = mod.lessons.find(l => l.id === lessonId);
+        if (!les) return;
+        les.quiz.splice(qIndex, 1);
+        renderModules();
+      }
+
+      function buildQuizHtml(mod, les) {
+        const count = les.quiz.length;
+        const diffCounts = { easy: 0, medium: 0, hard: 0 };
+        les.quiz.forEach(q => diffCounts[q.difficulty]++);
+
+        let questionsHtml = '';
+        les.quiz.forEach((q, qIdx) => {
+          const diffClass = `diff-${q.difficulty}`;
+          let optionsHtml = '';
+          q.options.forEach((opt, oIdx) => {
+            optionsHtml += `
+              <div class="option-row">
+                <input type="radio" name="correct-${mod.id}-${les.id}-${qIdx}"
+                  value="${oIdx}" ${q.correctAnswer === oIdx ? 'checked' : ''}
+                  onchange="setCorrectAnswer('${mod.id}','${les.id}',${qIdx},${oIdx})"
+                  title="Mark as correct answer">
+                <input type="text" class="form-control" placeholder="Option ${oIdx + 1}"
+                  value="${opt.replace(/"/g, '&quot;')}"
+                  oninput="updateOption('${mod.id}','${les.id}',${qIdx},${oIdx},this.value)">
+              </div>`;
+          });
+
+          questionsHtml += `
+            <div class="question-card" id="qcard-${mod.id}-${les.id}-${qIdx}">
+              <div class="q-header">
+                <span class="q-num">Q${qIdx + 1}</span>
+                <div class="d-flex align-items-center gap-2">
+                  <select class="form-control" style="padding:0.2rem 0.5rem;font-size:0.8rem;width:auto;"
+                    onchange="setDifficulty('${mod.id}','${les.id}',${qIdx},this.value)">
+                    <option value="easy"   ${q.difficulty==='easy'?'selected':''}>Easy</option>
+                    <option value="medium" ${q.difficulty==='medium'?'selected':''}>Medium</option>
+                    <option value="hard"   ${q.difficulty==='hard'?'selected':''}>Hard</option>
+                  </select>
+                  <span class="diff-badge ${diffClass}">${q.difficulty}</span>
+                  <button type="button" class="remove-btn" onclick="removeQuestionHandler('${mod.id}','${les.id}',${qIdx})">✕</button>
+                </div>
+              </div>
+              <input type="text" class="form-control mb-2" placeholder="Question text"
+                value="${q.question.replace(/"/g, '&quot;')}"
+                oninput="updateQuestion('${mod.id}','${les.id}',${qIdx},this.value)" required>
+              <p style="font-size:0.75rem;color:var(--text-secondary);margin-bottom:0.4rem;">
+                ◉ Select the radio button next to the correct answer
+              </p>
+              <div class="options-grid">${optionsHtml}</div>
+            </div>`;
+        });
+
+        const statsHtml = count > 0 ? `
+          <div style="font-size:0.75rem;color:var(--text-secondary);margin-bottom:0.5rem;">
+            ${count} question${count !== 1 ? 's' : ''} &nbsp;|&nbsp;
+            <span style="color:#155724">Easy: ${diffCounts.easy}</span> &nbsp;
+            <span style="color:#856404">Med: ${diffCounts.medium}</span> &nbsp;
+            <span style="color:#721c24">Hard: ${diffCounts.hard}</span>
+            ${count < 10 ? `&nbsp;— <span style="color:var(--danger)">⚠ min 10 required</span>` : ''}
+          </div>` : `<p style="font-size:0.8rem;color:var(--text-secondary);">No questions yet. Add at least 10.</p>`;
+
+        return `
+          <div class="quiz-builder ${count > 0 ? 'open' : ''}" id="quiz-builder-${mod.id}-${les.id}">
+            ${statsHtml}
+            <div id="questions-${mod.id}-${les.id}">${questionsHtml}</div>
+            <div class="quiz-actions">
+              <button type="button" class="btn btn-outline btn-sm quiz-toggle-btn"
+                onclick="addQuestionHandler('${mod.id}','${les.id}','easy')">+ Easy</button>
+              <button type="button" class="btn btn-outline btn-sm quiz-toggle-btn"
+                onclick="addQuestionHandler('${mod.id}','${les.id}','medium')">+ Medium</button>
+              <button type="button" class="btn btn-outline btn-sm quiz-toggle-btn"
+                onclick="addQuestionHandler('${mod.id}','${les.id}','hard')">+ Hard</button>
+              <span class="quiz-count-badge">${count}/15</span>
+            </div>
+          </div>`;
+      }
+
+      function renderModules() {
+        modulesContainer.innerHTML = '';
+        
+        if (modulesData.length === 0) {
+          modulesContainer.innerHTML = '<p class="text-center text-secondary py-3">No modules yet. Add one to get started.</p>';
+          return;
+        }
+
+        modulesData.forEach((mod, modIndex) => {
+          const modEl = document.createElement('div');
+          modEl.className = 'module-item';
+          
+          let lessonsHtml = '';
+          mod.lessons.forEach((lesson, lessonIndex) => {
+            lessonsHtml += `
+              <div class="lesson-item">
+                <div class="lesson-header">
+                  <div style="flex: 1">
+                    <input type="text" class="form-control" placeholder="Lesson Title" value="${lesson.title.replace(/"/g,'&quot;')}"
+                      oninput="updateLessonTitle('${mod.id}', '${lesson.id}', this.value)" required>
+                  </div>
+                  <div>
+                    <input type="file" accept="video/mp4,video/x-m4v,video/*" class="form-control" 
+                      onchange="updateLessonVideo('${mod.id}', '${lesson.id}', this)" ${!lesson.videoFile && !lesson.videoUrl ? 'required' : ''}>
+                    ${lesson.videoFile ? `<p class="text-success mt-1" style="font-size:0.8rem">Pending: ${lesson.videoFile.name}</p>` : ''}
+                    ${lesson.videoUrl && !lesson.videoFile ? '<p class="text-secondary mt-1" style="font-size:0.8rem">Current video saved. Upload new to replace.</p>' : ''}
+                  </div>
+                  <button type="button" class="remove-btn" onclick="deleteLessonHandler('${mod.id}', '${lesson.id}')">✕</button>
+                </div>
+
+                <div class="quiz-section">
+                  <div class="d-flex align-items-center gap-2" style="margin-bottom:0.5rem;">
+                    <span style="font-size:0.82rem;font-weight:600;">📝 Lesson Quiz</span>
+                    <span class="quiz-count-badge">${lesson.quiz.length} Q</span>
+                    <button type="button" class="btn btn-outline btn-sm quiz-toggle-btn"
+                      onclick="toggleQuizBuilder('${mod.id}','${lesson.id}')">
+                      ${lesson.quiz.length > 0 ? 'Edit Quiz ▾' : 'Add Quiz ▾'}
+                    </button>
+                  </div>
+                  ${buildQuizHtml(mod, lesson)}
+                </div>
+              </div>`;
+          });
+
+          modEl.innerHTML = `
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h4 style="margin: 0">Module ${modIndex + 1}</h4>
+              <button type="button" class="remove-btn" onclick="deleteModuleHandler('${mod.id}')">Remove Module</button>
+            </div>
+            <input type="text" class="form-control mb-3" placeholder="Module Title (e.g. Introduction)" value="${mod.title.replace(/"/g,'&quot;')}"
+              oninput="updateModuleTitle('${mod.id}', this.value)" required>
+            <div class="lessons-list">${lessonsHtml}</div>
+            <button type="button" class="btn btn-outline btn-sm mt-3" onclick="addLessonHandler('${mod.id}')">+ Add Lesson</button>
+          `;
+          
+          modulesContainer.appendChild(modEl);
+        });
+      }
+
+      // ── Global handlers ───────────────────────────────────────────────────────
+      window.addLessonHandler    = addLesson;
+      window.deleteModuleHandler = removeModule;
+      window.deleteLessonHandler = removeLesson;
+      window.addQuestionHandler  = addQuestion;
+      window.removeQuestionHandler = removeQuestion;
+
+      window.toggleQuizBuilder = (moduleId, lessonId) => {
+        const el = document.getElementById(`quiz-builder-${moduleId}-${lessonId}`);
+        if (el) el.classList.toggle('open');
+      };
+
+      window.updateModuleTitle = (moduleId, val) => {
+        const m = modulesData.find(x => x.id === moduleId);
+        if (m) m.title = val;
+      };
+
+      window.updateLessonTitle = (moduleId, lessonId, val) => {
+        const m = modulesData.find(x => x.id === moduleId);
+        if (m) { const l = m.lessons.find(y => y.id === lessonId); if (l) l.title = val; }
+      };
+
+      window.updateLessonVideo = (moduleId, lessonId, input) => {
+        if (input.files && input.files[0]) {
+          const m = modulesData.find(x => x.id === moduleId);
+          if (m) {
+            const l = m.lessons.find(y => y.id === lessonId);
+            if (l) {
+              l.videoFile = input.files[0];
+              const parentDiv = input.parentElement;
+              let pendingNode = parentDiv.querySelector('.text-success');
+              if (!pendingNode) {
+                pendingNode = document.createElement('p');
+                pendingNode.className = 'text-success mt-1';
+                pendingNode.style.fontSize = '0.8rem';
+                parentDiv.appendChild(pendingNode);
+              }
+              pendingNode.textContent = 'Pending: ' + l.videoFile.name;
+            }
+          }
+        }
+      };
+
+      window.updateQuestion = (moduleId, lessonId, qIdx, val) => {
+        const m = modulesData.find(x => x.id === moduleId);
+        if (!m) return;
+        const l = m.lessons.find(y => y.id === lessonId);
+        if (l && l.quiz[qIdx]) l.quiz[qIdx].question = val;
+      };
+
+      window.updateOption = (moduleId, lessonId, qIdx, oIdx, val) => {
+        const m = modulesData.find(x => x.id === moduleId);
+        if (!m) return;
+        const l = m.lessons.find(y => y.id === lessonId);
+        if (l && l.quiz[qIdx]) l.quiz[qIdx].options[oIdx] = val;
+      };
+
+      window.setCorrectAnswer = (moduleId, lessonId, qIdx, oIdx) => {
+        const m = modulesData.find(x => x.id === moduleId);
+        if (!m) return;
+        const l = m.lessons.find(y => y.id === lessonId);
+        if (l && l.quiz[qIdx]) l.quiz[qIdx].correctAnswer = Number(oIdx);
+      };
+
+      window.setDifficulty = (moduleId, lessonId, qIdx, val) => {
+        const m = modulesData.find(x => x.id === moduleId);
+        if (!m) return;
+        const l = m.lessons.find(y => y.id === lessonId);
+        if (l && l.quiz[qIdx]) {
+          l.quiz[qIdx].difficulty = val;
+          renderModules();
+        }
+      };
+
+      // ── Form submit ───────────────────────────────────────────────────────────
+      document.getElementById('course-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        // Validate quizzes: if a lesson has a quiz, it must have 10–15 questions
+        for (const mod of modulesData) {
+          for (const les of mod.lessons) {
+            if (les.quiz.length > 0 && (les.quiz.length < 10 || les.quiz.length > 15)) {
+              ui.showAlert('upload-alert', `Lesson "${les.title || 'untitled'}": quiz must have 10–15 questions (currently ${les.quiz.length}).`);
+              return;
+            }
+            // Validate every question has text and all 4 options filled
+            for (let qi = 0; qi < les.quiz.length; qi++) {
+              const q = les.quiz[qi];
+              if (!q.question.trim()) {
+                ui.showAlert('upload-alert', `Lesson "${les.title}": Question ${qi + 1} is missing its question text.`);
+                return;
+              }
+              if (q.options.some(o => !o.trim())) {
+                ui.showAlert('upload-alert', `Lesson "${les.title}": Question ${qi + 1} has an empty option.`);
+                return;
+              }
+            }
+          }
+        }
+
+        const btn = document.getElementById('save-btn');
+        btn.disabled = true;
+        btn.textContent = 'Uploading Assets... This may take a while';
+
+        try {
+          // Upload thumbnail
+          const thumbInput = document.getElementById('thumbnail');
+          let thumbnailUrl = courseId && existingThumbnailUrl ? existingThumbnailUrl : '';
+          if (thumbInput.files.length > 0) {
+            const thumbData = new FormData();
+            thumbData.append('thumbnail', thumbInput.files[0]);
+            const thumbRes = await api.post('/upload/thumbnail', thumbData);
+            thumbnailUrl = thumbRes.filePath;
+          }
+
+          // Upload videos & build clean modules
+          const cleanModules = [];
+          let totalLessons = 0;
+          modulesData.forEach(m => totalLessons += m.lessons.length);
+          let currentLessonIndex = 0;
+
+          for (const mod of modulesData) {
+            const cleanLessons = [];
+            for (const les of mod.lessons) {
+              currentLessonIndex++;
+              let videoUrl = les.videoUrl || '';
+              if (les.videoFile) {
+                const vidData = new FormData();
+                vidData.append('video', les.videoFile);
+                const vidRes = await api.upload('/upload/video', vidData, (percent) => {
+                  btn.textContent = `Uploading Video ${currentLessonIndex}/${totalLessons} (${percent}%)`;
+                });
+                videoUrl = vidRes.filePath;
+              }
+
+              const cleanLesson = {
+                title: les.title,
+                videoUrl,
+                duration: 0,
+                quiz: les.quiz.map(q => ({
+                  question: q.question,
+                  options: q.options,
+                  correctAnswer: q.correctAnswer,
+                  difficulty: q.difficulty
+                }))
+              };
+              if (les.id && les.id.length === 24) cleanLesson._id = les.id;
+              cleanLessons.push(cleanLesson);
+            }
+            const cleanModule = { title: mod.title, lessons: cleanLessons };
+            if (mod.id && mod.id.length === 24) cleanModule._id = mod.id;
+            cleanModules.push(cleanModule);
+          }
+
+          btn.textContent = courseId ? 'Updating Course Details...' : 'Saving Course Details...';
+
+          const coursePayload = {
+            courseTitle: document.getElementById('courseTitle').value,
+            description: document.getElementById('description').value,
+            category: document.getElementById('category').value,
+            difficulty: document.getElementById('difficulty').value,
+            thumbnail: thumbnailUrl,
+            modules: cleanModules
+          };
+
+          if (courseId) {
+            await api.put(`/courses/${courseId}`, coursePayload);
+            ui.showAlert('upload-alert', 'Course updated successfully!', 'success');
+          } else {
+            await api.post('/courses', coursePayload);
+            ui.showAlert('upload-alert', 'Course published successfully!', 'success');
+          }
+
+          setTimeout(() => { window.location.href = 'teacher-dashboard.html'; }, 1500);
+
+        } catch (err) {
+          console.error(err);
+          ui.showAlert('upload-alert', err.message || 'Error publishing course');
+          btn.disabled = false;
+          btn.textContent = courseId ? 'Update Course' : 'Publish Course';
+        }
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Dashboard - Smart Learning</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .dashboard-layout {
+      display: grid;
+      grid-template-columns: 250px 1fr;
+      min-height: calc(100vh - 72px);
+    }
+    
+    .sidebar {
+      background-color: var(--bg-card);
+      border-right: 1px solid var(--border-color);
+      padding: 2rem 1rem;
+    }
+    
+    .sidebar-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    
+    .sidebar-link {
+      padding: 0.75rem 1rem;
+      border-radius: var(--border-radius);
+      color: var(--text-secondary);
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-weight: 500;
+    }
+    
+    .sidebar-link:hover, .sidebar-link.active {
+      background-color: rgba(67, 97, 238, 0.1);
+      color: var(--primary-color);
+    }
+    
+    .main-content {
+      padding: 2rem;
+      background-color: var(--bg-color);
+    }
+
+    .course-card {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .course-thumb {
+      height: 160px;
+      object-fit: cover;
+      width: 100%;
+      border-radius: var(--border-radius) var(--border-radius) 0 0;
+      margin: -1.5rem -1.5rem 1.5rem -1.5rem;
+      width: calc(100% + 3rem);
+    }
+
+    @media (max-width: 768px) {
+      .dashboard-layout {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="container">
+      <a href="index.html" class="navbar-brand">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+        SmartLearning
+      </a>
+      <div class="nav-links" id="nav-links"></div>
+    </div>
+  </nav>
+
+  <div class="dashboard-layout">
+    <aside class="sidebar">
+      <div class="sidebar-nav">
+        <a href="#" class="sidebar-link active">
+          <span>📚</span> My Learning
+        </a>
+        <a href="courses.html" class="sidebar-link">
+          <span>🔍</span> Explore Courses
+        </a>
+        <a href="analytics.html" class="sidebar-link">
+          <span>📊</span> Analytics
+        </a>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+          <h2>Welcome back, <span id="user-name" class="text-primary"></span>!</h2>
+          <p class="text-secondary">Ready to continue your learning journey?</p>
+        </div>
+      </div>
+
+      <div class="grid md-grid-cols-3 mb-4">
+        <div class="card">
+          <h3 class="text-secondary" style="font-size: 1rem">Courses Enrolled</h3>
+          <p class="stat-number mb-0 text-primary" id="enrolled-count">0</p>
+        </div>
+        <div class="card">
+          <h3 class="text-secondary" style="font-size: 1rem">Lessons Completed</h3>
+          <p class="stat-number mb-0 text-primary" id="completed-count">0</p>
+        </div>
+        <div class="card">
+          <h3 class="text-secondary" style="font-size: 1rem">Average Progress</h3>
+          <p class="stat-number mb-0 text-primary" id="avg-progress">0%</p>
+        </div>
+      </div>
+
+      <h3 class="mb-3">In Progress</h3>
+      <div id="loading" class="text-center py-4">Loading your courses...</div>
+      
+      <div id="courses-grid" class="grid md-grid-cols-2 lg-grid-cols-3">
+       
+      </div>
+      
+      <div id="empty-state" class="text-center py-5 card" style="display: none;">
+        <h3>No courses yet</h3>
+        <p class="text-secondary mb-3">Explore our catalog and start learning today!</p>
+        <a href="courses.html" class="btn btn-primary">Browse Courses</a>
+      </div>
+
+    </main>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    auth.requireStudent();
+    
+    document.addEventListener('DOMContentLoaded', async () => {
+      ui.updateNavbar();
+      
+      const user = auth.getUser();
+      document.getElementById('user-name').textContent = user.name;
+      
+      try {
+        const data = await api.get('/progress');
+        
+        document.getElementById('loading').style.display = 'none';
+        
+       
+        document.getElementById('enrolled-count').textContent = data.stats.totalEnrolled;
+        document.getElementById('completed-count').textContent = data.stats.totalCompletedLessons;
+        document.getElementById('avg-progress').textContent = data.stats.averageProgress + '%';
+        
+        if (data.progressList.length === 0) {
+          document.getElementById('empty-state').style.display = 'block';
+          return;
+        }
+        
+        const grid = document.getElementById('courses-grid');
+        
+        data.progressList.forEach(progress => {
+          const course = progress.courseId;
+          const thumbnail = course.thumbnail ? `http://localhost:5000${course.thumbnail}` : 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80';
+          
+          grid.innerHTML += `
+            <div class="card course-card">
+              <img src="${thumbnail}" alt="${course.courseTitle}" class="course-thumb">
+              <div class="d-flex justify-content-between mb-2">
+                <span class="badge">${course.category || 'General'}</span>
+              </div>
+              <h3 style="font-size: 1.25rem; margin-bottom: 0.5rem">${course.courseTitle}</h3>
+              <p class="text-secondary" style="font-size: 0.875rem; margin-bottom: 1rem">By ${course.teacherId ? course.teacherId.name : 'Unknown'}</p>
+              
+              <div class="mt-auto">
+                <div class="d-flex justify-content-between mb-1" style="font-size: 0.875rem">
+                  <span>Progress</span>
+                  <span class="font-weight-bold">${progress.progressPercentage}%</span>
+                </div>
+                <div class="progress-container mb-3">
+                  <div class="progress-bar" style="width: ${progress.progressPercentage}%"></div>
+                </div>
+                <a href="video-player.html?courseId=${course._id}" class="btn btn-primary btn-block">
+                  ${progress.progressPercentage === 0 ? 'Start Course' : 'Resume Course'}
+                </a>
+              </div>
+            </div>
+          `;
+        });
+        
+      } catch (err) {
+        console.error('Failed to load dashboard:', err);
+        document.getElementById('loading').textContent = 'Failed to load progress. Please try again.';
+      }
+    });
+  </script>
+</body>
+</html>

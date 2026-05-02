@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Learning Platform - Learn Anywhere, Anytime</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .hero {
+      padding: 6rem 0;
+      text-align: center;
+      background: linear-gradient(135deg, rgba(67, 97, 238, 0.1) 0%, rgba(247, 37, 133, 0.1) 100%);
+    }
+    
+    .hero-title {
+      font-size: 3.5rem;
+      margin-bottom: 1.5rem;
+      background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    
+    .hero-subtitle {
+      font-size: 1.25rem;
+      color: var(--text-secondary);
+      max-width: 600px;
+      margin: 0 auto 2.5rem;  
+    }
+
+    .features {
+      padding: 5rem 0;
+    }
+
+    .feature-icon {
+      font-size: 2.5rem;
+      color: var(--primary-color);
+      margin-bottom: 1.5rem;
+    }
+    
+    .stats {
+      background-color: var(--bg-dark);
+      color: white;
+      padding: 4rem 0;
+      text-align: center;
+    }
+    
+    .stat-number {
+      font-size: 3rem;
+      font-weight: 800;
+      color: var(--accent-color);
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="container">
+      <a href="index.html" class="navbar-brand">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+        SmartLearning
+      </a>
+      <div class="nav-links" id="nav-links">
+      </div>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div class="container">
+      <h1 class="hero-title">Master New Skills with World-Class Educators</h1>
+      <p class="hero-subtitle">Join thousands of students learning cutting-edge technologies, business skills, and more. Upload or stream video courses anywhere, anytime.</p>
+      <div class="d-flex justify-content-center gap-2">
+        <a href="signup.html" class="btn btn-primary">Start Learning Now</a>
+        <a href="courses.html" class="btn btn-outline">Explore Courses</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="features bg-card">
+    <div class="container">
+      <div class="text-center mb-4">
+        <h2>Why Choose SmartLearning?</h2>
+        <p class="text-secondary">We provide the best tools for both students and educators.</p>
+      </div>
+      
+      <div class="grid md-grid-cols-3">
+        <div class="card text-center">
+          <div class="feature-icon">📚</div>
+          <h3>Extensive Catalog</h3>
+          <p class="text-secondary">Teachers can upload and you access hundreds of high-quality courses across various categories including programming, design, and business.</p>
+        </div>
+        
+        <div class="card text-center">
+          <div class="feature-icon">📈</div>
+          <h3>Track Progress</h3>
+          <p class="text-secondary">Keep an eye on what you've learned. Our dashboard explicitly tracks your hours studied and lessons completed.</p>
+        </div>
+        
+        <div class="card text-center">
+          <div class="feature-icon">🎓</div>
+          <h3>Teach the World</h3>
+          <p class="text-secondary">Are you an expert? Sign up as a Teacher to upload your own courses and build an audience of eager learners.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div class="container">
+      <div class="grid md-grid-cols-3">
+        <div>
+          <div class="stat-number">500+</div>
+          <p>Online Courses</p>
+        </div>
+        <div>
+          <div class="stat-number">50k+</div>
+          <p>Active Students</p>
+        </div>
+        <div>
+          <div class="stat-number">100+</div>
+          <p>Expert Instructors</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script src="js/api.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      ui.updateNavbar();
+    });
+  </script>
+</body>
+</html>

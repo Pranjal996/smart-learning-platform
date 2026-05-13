@@ -5,32 +5,20 @@ import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { exec } from 'child_process';
-
 import authRoutes from './routes/authRoutes.js';
 import courseRoutes from './routes/courseRoutes.js';
 import progressRoutes from './routes/progressRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
-
-
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-
 dotenv.config();
-
 const app = express();
-
-
 app.use(cors());
 app.use(express.json());
-
-
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 app.use(express.static(path.join(__dirname, '../frontend'))); // Serve frontend
-
-
 const PORT = process.env.PORT || 5000;
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/smart-learning';
-
 mongoose.connect(MONGODB_URI)
   .then(() => {
     console.log('Connected to MongoDB');

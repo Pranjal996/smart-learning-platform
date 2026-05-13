@@ -45,7 +45,7 @@ A professional, full-stack educational ecosystem designed to bridge the gap betw
 
 1. **Clone the Repository**
    ```bash
-   git clone https://github.com/Pranjal996/smart-learning-platform.git
+   git clone https://github.com/PranjalSingh-dev/smart-learning-platform.git
    cd smart-learning-platform
    ```
 
